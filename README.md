@@ -4,18 +4,18 @@
 крамниці (варіант 5). Предметну область обрано самостійно, бо номер у списку
 збірної групи авторці невідомий.
 
-Кожна лабораторна робота має окремий стан у Git:
-
 | Робота | Де |
 |---|---|
 | ЛР 1 – функції й колекції, без класів | тег `lab1` |
-| ЛР 2 – об’єктно-орієнтована модель | гілка `lab2` (цей README) |
+| ЛР 2 – об’єктно-орієнтована модель | тег `lab2` |
+| ЛР 3 – асинхронність (цей README) | гілка `lab3` |
 
 ## Запуск
 
 ```powershell
 dart pub get
 dart run bin/warehouse_stock.dart
+dart run example/lab3_demos.dart
 dart test
 dart analyze
 dart format .
@@ -27,118 +27,79 @@ dart fix --dry-run
 its own root package». Тоді проєкт слід перенести в каталог із латинським
 шляхом.
 
-## Що змінилося порівняно з ЛР 1
-
-| ЛР 1 (функції й записи) | ЛР 2 (класи) |
-|---|---|
-| `Product` – `typedef` на запис | `Product` – незмінний клас з `==`, `hashCode`, `toString` |
-| `parseLine` – функція | `Product.fromCsv` (кидає `FormatException`) і `Product.tryParse` (без винятків) |
-| категорія – `String` | `enum Category` з полями, конструктором і методами |
-| стан залишку не моделювався | `sealed class StockLevel` із трьома підтипами |
-| `isValidSku`, `maskSkus` – функції | методи розширення на `String` |
-| вік рахувала функція `ageInDays` | домішка `Aging on Dated` |
-| `List<Product>` скрізь | `Repository<T extends Identifiable>` |
-
-## Структура
+## Що додано в ЛР 3
 
 | Файл | Зміст |
 |---|---|
-| `lib/category.dart` | `enum Category` |
-| `lib/traits.dart` | `Identifiable`, `Dated`, домішка `Aging`, `AuditNote` |
-| `lib/stock_level.dart` | запечатана ієрархія `StockLevel`, `unitsToOrder`, `urgency` |
-| `lib/product.dart` | клас `Product`, `parseAll` |
-| `lib/delivery.dart` | `Delivery` на первинному конструкторі |
-| `lib/repository.dart` | `Repository<T extends Identifiable>` |
-| `lib/extensions.dart` | розширення `SkuText` і `ProductCollection` |
-| `lib/validation.dart`, `lib/analytics.dart`, `lib/report.dart` | функції ЛР 1, що тепер працюють з об’єктами |
-| `lib/sample_data.dart` | вхідні рядки (ті самі, що в ЛР 1) |
-| `bin/warehouse_stock.dart` | точка входу |
-| `test/` | 16 модульних тестів |
+| `lib/async_repository.dart` | `AsyncRepository<T extends Identifiable>`: `load`, `loadOrThrow`, `save`, `remove`, `watchAll` (`async*`), `NotFoundException` |
+| `lib/stock_monitor.dart` | `StockEvent`, `StockMonitor` на `StreamController`, конвеєр `lowStockAlerts` |
+| `lib/heavy.dart` | важке обчислення `aggregateGenerated`, `aggregateInIsolate` (`Isolate.run`), `measure` |
+| `example/lab3_demos.dart` | по одній демонстрації на пункти 3–15 завдання |
+| `test/async_test.dart` | 14 асинхронних тестів (разом з ЛР 2 – 30) |
+| `docs/lab3_*.txt` | виводи команд, текст помилок лінтів |
 
 ## Проєктні рішення
 
-**`Product` незмінний.** Усі поля `final`, конструктор генеративний і
-`const`. Викликати його як константний із `DateTime` не можна (дата не буває
-константою), тому `const` тут лише відображає незмінність. Значення не
-перевіряються в конструкторі: перевірку діапазонів виконує `validateProduct`,
-як і в ЛР 1, щоб некоректні дані можна було прочитати й показати.
+**Затримка – параметр сховища.** Імітацію джерела даних (`Future.delayed`)
+задає параметр `latency`. У демонстраціях він 50–500 мс, у тестах нульовий, тож
+тести виконуються миттєво. Альтернатива – пакет `fake_async`; його не
+підключено, бо нульова затримка дає той самий ефект без залежності.
 
-**Два способи розбору.** `Product.fromCsv` – іменований конструктор,
-що замінив `parseLine`; на пошкоджений рядок він кидає `FormatException`.
-`Product.tryParse` повертає запис `({Product? product, String? error})` і
-не кидає нічого – його використовує `parseAll`, щоб не ловити очікувану
-помилку винятком. Обидва спираються на одну функцію `_problem`.
+**Окремий `AsyncRepository`, а не `async`-версія `Repository`.** Синхронне
+сховище з ЛР 2 лишилося як є: його методи не мають бути `Future`. Спільний
+інтерфейс не вводився, бо сигнатури різні (повернення `T?` проти `Future<T?>`).
 
-**Фабричний конструктор `Product.fromCsvCached`** повертає вже створений
-екземпляр для повторного рядка. Фабрика, а не звичайний конструктор, тому що
-конструктор завжди створює новий об’єкт, а фабрика може повернути наявний.
+**`NotFoundException` і `loadOrThrow`.** `load` повертає `null` для відсутньої
+сутності, а `loadOrThrow` кидає виняток: так є і «м’який», і «жорсткий»
+варіант, а групові помилки (пункт 5) мають що демонструвати.
 
-**`==` і `hashCode` – разом.** Якщо перевизначити лише `==`, два однакові
-товари потрапляють у `Set` двома елементами, бо множина спершу порівнює хеші
-(див. тест `== without hashCode breaks hash collections`).
+**`watchAll` бере знімок значень.** Генератор `async*` призупиняється на
+кожному `await`, і за цей час сховище може змінитися. Обхід по знімку
+`[..._items.values]` не дає отримати `ConcurrentModificationError`.
 
-**`sealed class StockLevel`.** Підтипи: `OutOfStock`, `LowStock`, `InStock`.
-`switch`-вираз у `unitsToOrder` і `urgency` не має `default`, тож додавання
-четвертого підтипу ламає компіляцію саме там, де його не врахували.
-Експеримент і текст помилки – у `docs/exhaustiveness_error.txt`. Альтернатива
-– абстрактний клас: тоді компілятор не перевіряє вичерпність.
+**Потік подій.** `StockMonitor` за замовчуванням створює потік одноразової
+підписки: події, додані до першого слухача, буферизуються і не губляться.
+Параметр `broadcast` дає широкомовний потік, але той не буферизує.
 
-**Домішка `Aging on Dated`.** Вік потрібен `Product` і `Delivery`, але не
-`AuditNote`, хоча всі три мають дату. Якщо покласти `ageInDays` в `Dated`,
-вік отримають і ті, кому він не потрібен. Окремий проміжний клас
-(`AgedDated`) закрив би клас-предок і заважав би успадковувати щось інше,
-бо в Dart одне успадкування. Обмеження `on Dated` дає домішці доступ до
-`date` і забороняє підмішувати її до класів без дати.
+**Правило підписок.** Кожен `listen()` зберігає `StreamSubscription` і має
+явне `cancel()` (у демонстраціях і тестах – безпосередньо або через
+`addTearDown`). Контролери закриваються через `close()`.
 
-**Метод розширення.** `SkuText` на `String` і `ProductCollection` на
-`Iterable<Product>` додають предметні методи до вбудованих типів, не
-створюючи обгорток.
+**Ізолят лише для важкого обчислення.** Агрегація 30 млн згенерованих записів
+у головній нитці займає близько 650 мс і повністю блокує чергу подій; в
+`Isolate.run` – стільки само, але таймер працює. Тому ізолят виправданий не
+швидкістю, а вільною чергою подій. Для легких обчислень запуск ізоляту
+коштував би дорожче, ніж сама робота.
 
-**`Repository<T extends Identifiable>`.** Обмеження параметра типу дає змогу
-читати `item.id` всередині сховища й не дозволяє поставити туди тип без
-ідентифікатора (`Repository<String>` не скомпілюється). Те саме сховище
-працює для `Product` і `Delivery`.
-
-**`enum Category`** має поля (`skuPrefix`, `title`), конструктор і методи
-(`fromTitle`, `ownsSku`). Тепер артикул перевіряється на відповідність
-категорії.
-
-**Записи й зіставлення зі зразком.** `ProductCollection.summary` повертає
-запис `({int count, double value})`, який `bin/` розбирає деструктуризацією.
-`urgency` використовує зразок з охоронцем
-`LowStock(:final quantity) when quantity <= 3`.
-
-**Первинний конструктор.** `Delivery` написано двічі: класично (коміт
-`670164f`) і на первинному конструкторі Dart 3.13 (поточна версія). Код без
-коментарів: 11 рядків проти 10 – різниця невелика, бо більшу частину займають
-типи й `extends`/`with`/`implements`; користь у тому, що поле й параметр
-конструктора оголошуються один раз. Поведінка не змінилася.
+**Лінти.** `unawaited_futures` і `discarded_futures` увімкнено в
+`analysis_options.yaml`. У демонстраціях два місця свідомо пропускають `await`
+(`// ignore: unawaited_futures`): це і є досліджуване явище. Без `ignore` лінт
+підсвічує їх, див. `docs/lab3_lint_findings.txt`.
 
 ## Залежності
 
-Залежностей часу виконання немає. Dev-залежності: `lints` (набір правил
-`recommended`, офіційний від команди Dart; альтернативи `flutter_lints`,
-`very_good_analysis`) і `test` (запуск `dart test`; альтернатива – власні
-`assert`).
+Залежностей часу виконання немає: використано лише `dart:async` і
+`dart:isolate`. Dev-залежності: `lints` (набір `recommended`; альтернативи
+`flutter_lints`, `very_good_analysis`) і `test` (запуск `dart test`;
+альтернатива – власні `assert`).
 
 ## Вживання `!`, `late`, `dynamic`
 
 - Оператор `!` – не використовується.
-- Ключове слово `late` – не використовується.
 - Тип `dynamic` – не використовується; ввімкнено `strict-casts`,
   `strict-inference`, `strict-raw-types`.
-- Приведення `match as RegExpMatch` у `SkuText.withMaskedSkus`:
-  `replaceAllMapped` оголошує параметр як `Match`, а `namedGroup` є лише в
-  `RegExpMatch`, який `RegExp` завжди й передає.
-- `Category.values.firstWhere(...)` у `Product._fromCells` без `orElse`:
-  категорію вже перевірено в `_problem`, тож елемент гарантовано існує.
-- Директива `// ignore: public_member_api_docs` у `delivery.dart`: у
-  первинного конструктора немає місця для власного doc-коментаря, його
-  описує коментар класу. Директива `// ignore: hash_and_equals` лише в
-  тесті, який навмисно показує помилку.
+- Ключове слово `late` – **лише в `test/async_test.dart`**: змінна
+  `repository` оголошена як `late AsyncRepository<Product>` і ініціалізується в
+  `setUp` перед кожним тестом. Альтернатива – `AsyncRepository<Product>?` з
+  оператором `!` – гірша; у коді бібліотеки `late` немає.
+- Приведення `match as RegExpMatch` у `SkuText.withMaskedSkus` і `firstWhere`
+  без `orElse` у `Product._fromCells` – як і в ЛР 2: `RegExp` завжди
+  передає `RegExpMatch`, а категорію вже перевірено в `_problem`.
+- `// ignore: public_member_api_docs` у `delivery.dart` – первинний конструктор
+  не можна документувати окремо (ЛР 2).
 
 ## Результати перевірок
 
-Виводи команд збережено в `docs/`: `lab2_analyze_output.txt`,
-`lab2_test_output.txt`, `lab2_fix_dry_run.txt` (`Nothing to fix!`),
-`lab2_run_output.txt`.
+`docs/lab3_analyze_output.txt` – без зауважень; `docs/lab3_fix_dry_run.txt` –
+`Nothing to fix!`; `docs/lab3_test_output.txt` – усі 30 тестів пройшли;
+`docs/lab3_run_output.txt`, `docs/lab3_demos_output.txt` – вивід програм.
