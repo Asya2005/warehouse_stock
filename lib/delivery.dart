@@ -4,19 +4,19 @@ library;
 import 'traits.dart';
 
 /// Постачання: артикул, кількість і дата, коли товар надійшов.
-class Delivery extends Dated with Aging implements Identifiable {
-  /// Створює постачання товару [sku] у кількості [quantity] від [date].
-  const Delivery(this.sku, this.quantity, this.date);
-
+// Первинний конструктор не має місця для власного doc-коментаря: його
+// описує коментар класу, тому лінт для нього вимкнено.
+// ignore: public_member_api_docs
+class const Delivery(
   /// Артикул товару, який надійшов.
-  final String sku;
+  final String sku,
 
   /// Скільки одиниць надійшло.
-  final int quantity;
+  final int quantity,
 
-  @override
-  final DateTime date;
-
+  /// Дата надходження (UTC, без часу).
+  @override final DateTime date,
+) extends Dated with Aging implements Identifiable {
   @override
   String get id => '$sku@${date.toIso8601String().substring(0, isoDateLength)}';
 }
