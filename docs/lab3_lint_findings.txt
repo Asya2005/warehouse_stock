@@ -1,0 +1,6 @@
+Analyzing lab3_demos.dart...
+
+   info - lab3_demos.dart:40:13 - Missing an 'await' for the 'Future' computed by this expression. Try adding an 'await' or wrapping the expression with 'unawaited' (if it is a 'Future'). - unawaited_futures
+   info - lab3_demos.dart:102:18 - Missing an 'await' for the 'Future' computed by this expression. Try adding an 'await' or wrapping the expression with 'unawaited' (if it is a 'Future'). - unawaited_futures
+
+2 issues found.
