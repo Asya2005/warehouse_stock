@@ -93,8 +93,9 @@ class ProductApiClient {
     final http.Response response;
     try {
       response = await _client.get(uri).timeout(requestTimeout);
-    } on SocketException catch (error) {
-      throw ConnectionFailure('немає з’єднання: ${error.message}');
+    } on IOException catch (error) {
+      // SocketException, HandshakeException (помилка TLS), HttpException.
+      throw ConnectionFailure('немає з’єднання: $error');
     } on http.ClientException catch (error) {
       throw ConnectionFailure('помилка клієнта: ${error.message}');
     } on TimeoutException {

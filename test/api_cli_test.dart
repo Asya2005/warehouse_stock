@@ -45,6 +45,11 @@ void main() {
         ProductApiClient(client).fetchProducts(),
         throwsA(isA<ConnectionFailure>()),
       );
+      final tls = MockClient((_) async => throw const HandshakeException('z'));
+      await expectLater(
+        ProductApiClient(tls).fetchProducts(),
+        throwsA(isA<ConnectionFailure>()),
+      );
       final broken = MockClient((_) async => throw http.ClientException('y'));
       await expectLater(
         ProductApiClient(broken).fetchProducts(),
