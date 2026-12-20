@@ -113,6 +113,55 @@ class Product extends Dated with Aging implements Identifiable {
   @override
   String toString() => 'Product($sku, $name, $quantity шт., $price грн)';
 
+  /// Створює товар із JSON-мапи, одержаної з `jsonDecode`.
+  ///
+  /// Кожне поле перевіряється за типом шаблоном: приведення `as` кидало б
+  /// [TypeError] на неправильному типі, а шаблон дозволяє повідомити про
+  /// проблему як [FormatException]. Кидає [FormatException], якщо бракує
+  /// поля, його тип неправильний, категорія невідома або дата некоректна.
+  factory Product.fromJson(Map<String, Object?> json) {
+    if (json case {
+      'sku': final String sku,
+      'name': final String name,
+      'category': final String categoryName,
+      'quantity': final int quantity,
+      'price': final num price,
+      'lastSupply': final String dateText,
+    }) {
+      final category = Category.values
+          .where((category) => category.name == categoryName)
+          .firstOrNull;
+      final date = DateTime.tryParse(dateText);
+      if (category == null) {
+        throw FormatException('невідома категорія «$categoryName»', json);
+      }
+      if (date == null) {
+        throw FormatException('дата «$dateText» некоректна', json);
+      }
+      return Product(
+        sku: sku,
+        name: name,
+        category: category,
+        quantity: quantity,
+        price: price.toDouble(),
+        lastSupply: _utcDate(date),
+      );
+    }
+    throw FormatException('некоректний JSON товару', json);
+  }
+
+  /// Перетворює товар на мапу, придатну для `jsonEncode`.
+  ///
+  /// Категорія записується іменем перелічення, дата – як `РРРР-ММ-ДД`.
+  Map<String, Object?> toJson() => {
+    'sku': sku,
+    'name': name,
+    'category': category.name,
+    'quantity': quantity,
+    'price': price,
+    'lastSupply': lastSupply.toIso8601String().substring(0, isoDateLength),
+  };
+
   static List<String> _split(String line) =>
       line.split(fieldSeparator).map((field) => field.trim()).toList();
 
