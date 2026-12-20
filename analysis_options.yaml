@@ -14,3 +14,5 @@ linter:
     - avoid_positional_boolean_parameters
     - unnecessary_lambdas
     - always_declare_return_types
+    - unawaited_futures
+    - discarded_futures
