@@ -1,0 +1,84 @@
+== Запуск: dart bin/server.dart --port 8765 (те саме, що dart run bin/server.dart)
+
+== Запити й відповіді
+
+> GET /items
+< 200  content-type: application/json; charset=utf-8
+  масив із 15 елементів; перший: {"sku": "ELE-1001", "name": "Бездротова миша", "category": "electronics", "quantity": 45, "price": 499.9, "lastSupply": "2026-09-12"}
+
+> GET /items?category=food&sort=price
+< 200  content-type: application/json; charset=utf-8
+  масив із 4 елементів; перший: {"sku": "FOO-4003", "name": "Цукор 1 кг", "category": "food", "quantity": 140, "price": 34.0, "lastSupply": "2026-10-10"}
+
+> GET /items?lowStock=true
+< 200  content-type: application/json; charset=utf-8
+  масив із 3 елементів; перший: {"sku": "ELE-1003", "name": "USB-хаб", "category": "electronics", "quantity": 0, "price": 349.5, "lastSupply": "2026-05-02"}
+
+> GET /items?q=%D0%BA%D0%B0%D0%B2%D0%B0
+< 200  content-type: application/json; charset=utf-8
+  масив із 1 елементів; перший: {"sku": "FOO-4001", "name": "Кава в зернах 1 кг", "category": "food", "quantity": 24, "price": 620.0, "lastSupply": "2026-10-08"}
+
+> GET /items/ELE-1001
+< 200  content-type: application/json; charset=utf-8
+  {"sku": "ELE-1001", "name": "Бездротова миша", "category": "electronics", "quantity": 45, "price": 499.9, "lastSupply": "2026-09-12"}
+
+> GET /items/ELE-9999
+< 404  content-type: application/json; charset=utf-8
+  {"error": "товар ELE-9999 не знайдено"}
+
+> GET /items?category=toys
+< 400  content-type: application/json; charset=utf-8
+  {"error": "невідома категорія «toys»", "details": ["доступні: electronics, home, stationery, food"]}
+
+> POST /items
+  тіло: {"sku": "ELE-7777", "name": "Колонка", "category": "electronics", "quantity": 5, "price": 999.0, "lastSupply": "2026-10-01"}
+< 201  content-type: application/json; charset=utf-8  location: /items/ELE-7777
+  {"sku": "ELE-7777", "name": "Колонка", "category": "electronics", "quantity": 5, "price": 999.0, "lastSupply": "2026-10-01"}
+
+> GET /items/ELE-7777
+< 200  content-type: application/json; charset=utf-8
+  {"sku": "ELE-7777", "name": "Колонка", "category": "electronics", "quantity": 5, "price": 999.0, "lastSupply": "2026-10-01"}
+
+> POST /items
+  тіло: {"sku": "ELE-7777", "name": "Колонка", "category": "electronics", "quantity": 5, "price": 999.0, "lastSupply": "2026-10-01"}
+< 409  content-type: application/json; charset=utf-8
+  {"error": "товар ELE-7777 уже існує"}
+
+> POST /items
+  тіло: це не JSON
+< 400  content-type: application/json; charset=utf-8
+  {"error": "тіло запиту не є коректним JSON", "details": ["Unexpected character"]}
+
+> POST /items
+  тіло: {"sku": "x"}
+< 400  content-type: application/json; charset=utf-8
+  {"error": "некоректний товар", "details": ["некоректний JSON товару"]}
+
+> POST /items
+  тіло: {"sku": "ELE-7778", "name": "Колонка", "category": "electronics", "quantity": -3, "price": 999.0, "lastSupply": "2026-10-01"}
+< 400  content-type: application/json; charset=utf-8
+  {"error": "товар не пройшов перевірку", "details": ["кількість -3 поза діапазоном 0–100000"]}
+
+> GET /nowhere
+< 404  content-type: application/json; charset=utf-8
+  {"error": "маршрут не знайдено"}
+
+
+== Журнал сервера (middleware)
+
+Файл порожній: записано 15 демо-товарів
+Сервіс слухає http://127.0.0.1:8765
+GET /items -> 200 (24 мс)
+GET /items?category=food&sort=price -> 200 (4 мс)
+GET /items?lowStock=true -> 200 (3 мс)
+GET /items?q=%D0%BA%D0%B0%D0%B2%D0%B0 -> 200 (3 мс)
+GET /items/ELE-1001 -> 200 (5 мс)
+GET /items/ELE-9999 -> 404 (3 мс)
+GET /items?category=toys -> 400 (3 мс)
+POST /items -> 201 (11 мс)
+GET /items/ELE-7777 -> 200 (7 мс)
+POST /items -> 409 (5 мс)
+POST /items -> 400 (3 мс)
+POST /items -> 400 (0 мс)
+POST /items -> 400 (1 мс)
+GET /nowhere -> 404 (0 мс)

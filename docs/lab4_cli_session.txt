@@ -1,0 +1,94 @@
+> dart run bin/warehouse_stock.dart --help
+Складські залишки крамниці.
+
+Використання: warehouse_stock [опції] <команда> [аргументи]
+
+Опції:
+-d, --data-dir    Каталог із файлом products.json.
+                  (defaults to "data")
+-h, --help        Показати довідку.
+
+Команди:
+  import <файл.csv>  імпортувати товари з CSV у products.json
+  list               показати збережені товари
+-c, --category     Показати лише товари цієї категорії.
+                   [electronics, home, stationery, food]
+-s, --sort         За чим упорядкувати.
+                   [sku (default), price, quantity]
+    --low-stock    Лише товари з малим або нульовим залишком.
+  fetch              завантажити товари із зовнішнього REST API
+-n, --limit       Скільки товарів просити в API.
+                  (defaults to "30")
+    --base-url    Базова адреса REST API.
+                  (defaults to "https://dummyjson.com/")
+
+Коди завершення: 0 – успіх, 64 – неправильне використання, 65 – пошкоджені дані, 69 – мережа недоступна, 74 – помилка файлу, 76 – сервер відповів не 2xx.
+[код завершення: 0]
+
+> dart run bin/warehouse_stock.dart import data/sample.csv
+Пропущено: рядок 17: очікувано 6 полів, знайдено 5
+Пропущено: рядок 18: кількість «багато» не є цілим числом
+Пропущено: рядок 19: дата «2026-13-45» некоректна
+Пропущено: FOO-4005: кількість -5 поза діапазоном 0–100000
+Пропущено: bad-sku: артикул «bad-sku» не відповідає формату XXX-0000
+Імпортовано 15 товарів, пошкоджених рядків: 3, відхилено перевіркою: 2. Усього у файлі: 15.
+[код завершення: 0]
+
+> dart run bin/warehouse_stock.dart list --low-stock
+ELE-1003 | USB-хаб | Електроніка | 0 шт. | 349.50 грн
+HOM-2001 | Чайник електричний | Побутова техніка | 9 шт. | 1150.00 грн
+HOM-2003 | Тостер | Побутова техніка | 4 шт. | 899.00 грн
+Усього: 3, вартість залишків: 13946.00 грн
+[код завершення: 0]
+
+> dart run bin/warehouse_stock.dart list --category food --sort price
+FOO-4003 | Цукор 1 кг | Продукти | 140 шт. | 34.00 грн
+FOO-4002 | Чай зелений | Продукти | 60 шт. | 89.90 грн
+FOO-4004 | Мед натуральний | Продукти | 11 шт. | 210.00 грн
+FOO-4001 | Кава в зернах 1 кг | Продукти | 24 шт. | 620.00 грн
+Усього: 4, вартість залишків: 27344.00 грн
+[код завершення: 0]
+
+> dart run bin/warehouse_stock.dart fetch --limit 30
+Завантажено 20 товарів (потрібних категорій), усього у файлі: 35.
+[код завершення: 0]
+
+> dart run bin/warehouse_stock.dart list --category home
+HOM-0011 | Annibale Colombo Bed | Побутова техніка | 88 шт. | 1899.99 грн
+HOM-0012 | Annibale Colombo Sofa | Побутова техніка | 60 шт. | 2499.99 грн
+HOM-0013 | Bedside Table African Cherry | Побутова техніка | 64 шт. | 299.99 грн
+HOM-0014 | Knoll Saarinen Executive Conference Chair | Побутова техніка | 26 шт. | 499.99 грн
+HOM-0015 | Wooden Bathroom Sink With Mirror | Побутова техніка | 7 шт. | 799.99 грн
+HOM-2001 | Чайник електричний | Побутова техніка | 9 шт. | 1150.00 грн
+HOM-2002 | Блендер | Побутова техніка | 15 шт. | 1790.00 грн
+HOM-2003 | Тостер | Побутова техніка | 4 шт. | 899.00 грн
+Усього: 8, вартість залишків: 395793.55 грн
+[код завершення: 0]
+
+--- Помилки ---
+
+> dart run bin/warehouse_stock.dart list --sort name
+Помилка: "name" is not an allowed value for option "--sort".
+Довідка: warehouse_stock --help
+[код завершення: 64]
+
+> dart run bin/warehouse_stock.dart import немає.csv
+Помилка файлу: Cannot open file (немає.csv)
+[код завершення: 74]
+
+> dart run bin/warehouse_stock.dart fetch --base-url http://localhost:1/
+Помилка API: немає з’єднання: ClientException with SocketException: Удаленный компьютер отклонил это сетевое подключение (OS Error: Удаленный компьютер отклонил это сетевое подключение, errno = 1225), address = localhost, port = 54733, uri=http://localhost:1/products?limit=30
+[код завершення: 69]
+
+> dart run bin/warehouse_stock.dart fetch --base-url https://dummyjson.com/nope/
+Помилка API: сервер відповів кодом 404
+[код завершення: 76]
+
+> dart run bin/warehouse_stock.dart fetch --base-url https://example.com/
+Помилка API: немає з’єднання: HandshakeException: Handshake error in client (OS Error: 
+	CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate(../../third_party/boringssl/src/ssl/handshake.cc:319))
+[код завершення: 69]
+
+> dart run bin/warehouse_stock.dart --data-dir <каталог з пошкодженим products.json> list
+Некоректні дані: Unexpected character
+[код завершення: 65]

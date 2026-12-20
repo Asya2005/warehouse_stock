@@ -1,0 +1,5 @@
+dart compile exe bin/warehouse_stock.dart -o build/warehouse_stock.exe
+розмір exe: 6.9 МБ
+середній час запуску з --help (6 запусків після прогріву):
+  dart run bin/warehouse_stock.dart --help : 2071 мс
+  build/warehouse_stock.exe --help         : 36 мс
