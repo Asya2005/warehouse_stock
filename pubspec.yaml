@@ -1,12 +1,17 @@
 name: warehouse_stock
-description: Консольна програма розбору, перевірки й агрегації складських залишків (лабораторна робота 1).
-version: 1.0.0
+description: Складські залишки крамниці – консольний застосунок із JSON, HTTP-клієнтом і HTTP-сервісом на shelf.
+version: 4.0.0
 publish_to: none
 
 environment:
   sdk: ^3.14.1
 
-# Залежностей часу виконання немає: достатньо стандартної бібліотеки.
+dependencies:
+  args: ^2.7.0
+  http: ^1.7.0
+  path: ^1.9.1
+  shelf: ^1.4.3
+  shelf_router: ^1.1.5
 
 dev_dependencies:
   lints: ^6.0.0
