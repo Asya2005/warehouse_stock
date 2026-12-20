@@ -1,0 +1,6 @@
+Analyzing warehouse_stock...
+
+  error - lib\stock_level.dart:73:5 - The type 'StockLevel' isn't exhaustively matched by the switch cases since it doesn't match the pattern 'Overstocked()'. Try adding a wildcard pattern or cases that match 'Overstocked()'. - non_exhaustive_switch_expression
+  error - lib\stock_level.dart:81:37 - The type 'StockLevel' isn't exhaustively matched by the switch cases since it doesn't match the pattern 'Overstocked()'. Try adding a wildcard pattern or cases that match 'Overstocked()'. - non_exhaustive_switch_expression
+
+2 issues found.
