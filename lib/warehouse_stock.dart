@@ -1,17 +1,18 @@
-/// Об’єктно-орієнтована й асинхронна модель складських залишків крамниці.
+/// Складські залишки крамниці: модель, сховища, консольний застосунок і
+/// HTTP-сервіс.
 library;
 
-export 'analytics.dart';
-export 'async_repository.dart';
-export 'category.dart';
-export 'delivery.dart';
-export 'extensions.dart';
-export 'heavy.dart';
-export 'product.dart';
-export 'report.dart';
-export 'repository.dart';
-export 'sample_data.dart';
-export 'stock_level.dart';
-export 'stock_monitor.dart';
-export 'traits.dart';
-export 'validation.dart';
+export 'src/analytics.dart';
+export 'src/async_repository.dart';
+export 'src/category.dart';
+export 'src/delivery.dart';
+export 'src/extensions.dart';
+export 'src/heavy.dart';
+export 'src/product.dart';
+export 'src/report.dart';
+export 'src/repository.dart';
+export 'src/sample_data.dart';
+export 'src/stock_level.dart';
+export 'src/stock_monitor.dart';
+export 'src/traits.dart';
+export 'src/validation.dart';
